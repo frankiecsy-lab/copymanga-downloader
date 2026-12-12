@@ -6,20 +6,36 @@ package com.mangacopy.app.data
  */
 object AppConfig {
     /** App 版本 — title bar「KIECOMIC vX.Y.Z」顯示用；改版本時同 build.gradle.kts 一起改。 */
-    const val VERSION_NAME = "0.3.9"
+    const val VERSION_NAME = "0.3.10"
     const val BASE_URL = "https://www.mangacopy.com"
 
     /**
-     * 域名候選（failover 順序）— 站點家族域名多個，但邊個通視乎地區網絡：
-     * 2026-11-17 實測中國大陸網絡 mangacopy.com 連唔上（DNS 污染），copymanga.site 正常。
-     * 運行時由 CopyMangaSource.resolveBase() 逐個探測，揀第一個返回有效列表頁嘅。
+     * 域名組別（v0.3.10「連線來源」，用戶：「在中國用不到，核實一下是否有國內和國外源」）。
+     * 2026-12-12 核實結論：站點家族確有**兩套基建**——
+     *  ・海外組（Cloudflare，104.21.x/172.67.x）：.fun / copy4000.com / manga2026.online /
+     *    manga2026.xyz / mangacopy.com — 海外視角全部活（有列表 marker；姊妹域名由 .fun 首頁外鏈洩露）
+     *  ・大陸組（非 Cloudflare）：copymanga.site（162.4.84.239，中國面向基建）—
+     *    2026-11-17 大陸實測唯一活
+     * AliDNS DoH＋大陸 ECS 實測：全部域名喺大陸視角 DNS 正常解析（冇污染）—
+     * 大陸問題喺**連接層**（Cloudflare 喺大陸唔穩），所以要畀用戶手動揀組別。
+     * 運行時 CopyMangaSource.probeBases() 按 candidatesFor(srcMode) 順序逐個探測，
+     * 揀第一個返回有效列表頁嘅；探測失敗自動 fallback 另一組。
      */
-    val DOMAIN_CANDIDATES = listOf(
+    val DOMAINS_OVERSEAS = listOf(
+        "https://www.copymanga.fun",
+        "https://www.copy4000.com",
+        "https://www.manga2026.online",
+        "https://www.manga2026.xyz",
+        "https://www.mangacopy.com",
+    )
+    val DOMAINS_CN = listOf(
         "https://www.copymanga.site",
         "https://www.mangacopy.com",
-        "https://www.copymanga.fun",
-        "https://www.copymanga.io",
     )
+    /** 全集＝auto 模式默認順序：大陸組排前（.site 海外探測會快速失敗，海外用戶只多等一兩秒；
+     *  相反 Cloudflare 全組喺大陸可能每個食 6 秒超時）＋海外組其餘 fallback。
+     *  .io 已移除（2026-12-12 實測 NXDOMAIN）。 */
+    val DOMAIN_CANDIDATES = DOMAINS_CN + (DOMAINS_OVERSEAS - DOMAINS_CN.toSet())
 
     // 同桌面版共用同一個瀏覽器 UA：站點 WAF 認呢個 UA（Playwright 都係用佢）
     const val USER_AGENT =

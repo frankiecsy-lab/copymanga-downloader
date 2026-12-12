@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Modifier
 import com.mangacopy.app.data.Db
+import com.mangacopy.app.source.CopyMangaSource
 import com.mangacopy.app.ui.App
 import com.mangacopy.app.ui.MangaCopyTheme
 import com.mangacopy.app.ui.UiTheme
@@ -29,6 +30,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         applyRotationLock()   // v0.3.7：kv 持久化嘅旋轉鎖定開機即還原
+        applySrcMode()        // v0.3.10：kv 持久化嘅連線來源模式開機即還原
         setContent {
             UiTheme.load(Db.get())   // 冷啟動由 kv 讀返主題
             MangaCopyTheme {
@@ -53,5 +55,14 @@ class MainActivity : ComponentActivity() {
                 ) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             } else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
+    /**
+     * 連線來源（v0.3.10）：kv「src_mode」載入 CopyMangaSource（auto/cn/overseas）。
+     * 同 applyRotationLock 一樣「單一事實來源」— 設置頁開關同 onCreate 都經呢度，
+     * 唔會兩邊行唔同邏輯。
+     */
+    private fun applySrcMode() {
+        CopyMangaSource.srcMode = Db.get().getMeta("src_mode", "auto") ?: "auto"
     }
 }

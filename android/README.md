@@ -5,6 +5,16 @@ Android APK：喺手機/平板 **搜尋瀏覽 → 收藏 → 下載 → 離線�
 **v0.3.2 起品牌統一為「KIECOMIC」**（launcher 名稱／icon／全局標題欄均係，
 LOGO 素材 `res/drawable-nodpi/kie_logo.png`）。
 
+## v0.3.10 重點（2026-12-12）
+
+- 🌐 **設置「連線來源」**（用戶：「在中國用不到，核實一下是否有國內和國外源，把切換來源功能加上去解決」）：
+  核實站點家族確有兩套基建 — Cloudflare 海外組（.fun/copy4000/manga2026.*/mangacopy.com）
+  vs 非 Cloudflare 大陸組（.site，162.4.84.239）；AliDNS ECS 實錽大陸 DNS 無污染、問題喺連接層。
+  三模式 auto/cn/overseas 只改**探測優先順序**（`candidatesFor` 純函數＋單元測試），
+  另一組照樣自動 fallback；當前節點即時顯示＋「重新探測」掣；kv `src_mode` 持久＋入備份
+- 域名清單重組：`DOMAINS_OVERSEAS`/`DOMAINS_CN`/`DOMAIN_CANDIDATES`（.io 已除 — NXDOMAIN）
+- 版本 0.3.10（versionCode 13）
+
 ## v0.3.9 重點（2026-11-20）
 
 - 🔁 **回前景即檢查更新（每日一次）**：App 級 `LifecycleResumeEffect` 每次 ON_RESUME 觸發；

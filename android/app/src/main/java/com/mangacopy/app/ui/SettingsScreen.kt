@@ -27,6 +27,7 @@ import com.mangacopy.app.data.Storage
 import com.mangacopy.app.data.UpdateChecker
 import com.mangacopy.app.download.DownloadEngine
 import com.mangacopy.app.download.RepoUpdater
+import com.mangacopy.app.source.CopyMangaSource
 import com.mangacopy.app.source.SourceRegistry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -157,6 +158,62 @@ fun SettingsScreen() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
+
+            // v0.3.10 連線來源（用戶：「在中國用不到，核實一下是否有國內和國外源，把切換來源功能加上去解決」）—
+            // 站點家族有兩套基建：Cloudflare 海外組 vs 非 Cloudflare .site 大陸組（AppConfig 有核實記錄）。
+            // 模式只決定**探測優先順序**（CopyMangaSource.candidatesFor），另一組照樣自動 fallback；
+            // kv「src_mode」持久，重開 App 由 MainActivity.applySrcMode 還原。
+            SectionTitle("連線來源")
+            var srcM by remember { mutableStateOf(db.getMeta("src_mode", "auto")) }
+            var probeTick by remember { mutableStateOf(0) }
+            var liveBase by remember { mutableStateOf("探測中…") }
+            LaunchedEffect(srcM, probeTick) {
+                liveBase = try {
+                    CopyMangaSource.currentBase().removePrefix("https://")
+                } catch (e: Exception) {
+                    "全部節點都連唔上"
+                }
+            }
+            listOf(
+                "auto" to ("自動偵測" to "先大陸組、後海外組，邊個通用邊個（建議）"),
+                "cn" to ("中國大陸優先" to "copymanga.site 排前 — 非 Cloudflare 基建，大陸連返穩"),
+                "overseas" to ("海外優先" to ".fun / copy4000 / manga2026 排前 — 海外全活節點"),
+            ).forEach { (v, info) ->
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable {
+                            if (srcM != v) {
+                                srcM = v
+                                db.setMeta("src_mode", v)
+                                // setter 會作曬所有快取 → 上面 LaunchedEffect 即時按新順序重探
+                                CopyMangaSource.srcMode = v
+                            }
+                        }
+                        .padding(horizontal = 16.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = srcM == v, onClick = null)
+                    Column(Modifier.padding(start = 8.dp)) {
+                        Text(info.first)
+                        Text(info.second,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("當前節點：$liveBase",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f))
+                TextButton(onClick = {
+                    CopyMangaSource.forceReprobe()   // 手動強制全線重扫（繞過 10 秒防風暴閘）
+                    probeTick++
+                }) { Text("重新探測") }
+            }
 
             SectionTitle("外觀")
             Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {

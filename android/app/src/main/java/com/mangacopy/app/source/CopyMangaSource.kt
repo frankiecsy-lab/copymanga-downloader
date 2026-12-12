@@ -44,10 +44,35 @@ object CopyMangaSource : MangaSource {
     @Volatile private var lastGoodBase: String? = null
     @Volatile private var lastProbeOkAt = 0L
 
+    /**
+     * 連線來源模式（v0.3.10，用戶：「在中國用不到…把切換來源功能加上去解決」）：
+     * "auto"＝全集自動（默認）/ "cn"＝大陸組優先 / "overseas"＝海外組優先。
+     * 只影響**探測順序**——所選組排前、另一組照樣 fallback，所以揀錯都唔會用到死。
+     * 切換即作曬所有快取（用戶明示要轉源，10 秒防風暴閘唔適用）→ 下次請求即時按新順序重探。
+     */
+    @Volatile var srcMode: String = "auto"
+        set(value) {
+            if (field != value) {
+                field = value
+                cachedBase = null
+                lastGoodBase = null
+            }
+        }
+
+    /** 純函數：某模式嘅探測順序（所選組排前＋其餘 fallback，去重）。單元測試覆蓋。 */
+    fun candidatesFor(mode: String): List<String> = when (mode) {
+        "cn" -> AppConfig.DOMAINS_CN + (AppConfig.DOMAIN_CANDIDATES - AppConfig.DOMAINS_CN.toSet())
+        "overseas" -> AppConfig.DOMAINS_OVERSEAS + (AppConfig.DOMAIN_CANDIDATES - AppConfig.DOMAINS_OVERSEAS.toSet())
+        else -> AppConfig.DOMAIN_CANDIDATES
+    }
+
+    /** 設置頁「重新探測」：強制全線重扫（繞過 10 秒防風暴閘）。 */
+    fun forceReprobe() { cachedBase = null; lastGoodBase = null }
+
     /** 逐個域名探測（短時限速），第一個返回有效列表頁 HTML 嘅就攞用。 */
     private fun probeBases(): String {
         var lastErr: Exception? = null
-        for (base in AppConfig.DOMAIN_CANDIDATES) {
+        for (base in candidatesFor(srcMode)) {
             try {
                 val req = Request.Builder()
                     .url("$base/comics?ordering=${AppConfig.LIST_ORDERING}&offset=0&limit=1")

@@ -1,5 +1,32 @@
 # 更新日誌 (CHANGELOG)
 
+## 2026-12-12 — 新功能：KIECOMIC Android v0.3.10（設置「連線來源」— 解決中國大陸用唔到）
+
+用戶：「在中國用不到，核實一下是否有國內和國外源，把切換來源功能加上去解決」。
+
+### 🔍 核實結論（2026-12-12 PC 實測）
+- 站點家族確有**兩套基建**：
+  - **海外組（Cloudflare，104.21.x/172.67.x）**：`copymanga.fun`／`copy4000.com`／
+    `manga2026.online`／`manga2026.xyz`／`mangacopy.com` — 海外視角全部活（有列表 marker）
+  - **大陸組（非 Cloudflare）**：`copymanga.site`（162.4.84.239，中國面向基建）—
+    2026-11-17 大陸實測唯一活
+- AliDNS DoH ＋大陸 ECS（`edns_client_subnet=1.2.4.8/24`）實測：全部域名喺大陸視角
+  **DNS 正常解析（冇污染）** — 大陸問題喺**連接層**（Cloudflare 喺大陸唔穩），
+  唔係 DNS 層，故要畀用戶手動揀組別
+- `.io` 已移除（2026-12-12 實測 NXDOMAIN）
+
+### 🎛 切換來源功能
+- `AppConfig`：域名拆做 `DOMAINS_OVERSEAS`／`DOMAINS_CN` 兩組＋`DOMAIN_CANDIDATES` 全集
+  （auto 默認順序：大陸組排前，海外用戶只多等一兩秒快速失敗）
+- `CopyMangaSource`：新增 `@Volatile var srcMode`（切換即作曬快取、繞過 10 秒防風暴閘，
+  下次請求即時按新順序重探）＋**純函數 `candidatesFor(mode)`**（所選組排前、另一組照樣
+  fallback 去重 — 有單元測試）＋`forceReprobe()`（設置頁手動全線重扫）
+- `MainActivity.applySrcMode()`：kv「src_mode」開機還原（同 applyRotationLock 單一事實來源）
+- 設置頁新增「連線來源」區：自動／中國大陸優先／海外優先 三選項＋**當前節點即時顯示**＋
+  「重新探測」掣；模式只決定探測順序，揀錯組都會自動 fallback 另一組，唔會用到死
+- `Backup.SETTING_KEYS` 加入 `src_mode`（換機備份跟走）
+- 版本 0.3.10（versionCode 13）
+
 ## 2026-11-20 — 改進：KIECOMIC Android v0.3.9（回前景即檢查更新，每日一次）
 
 用戶：「每次打開APP到前景都要CHECK UPDATE，每日一次」：

@@ -111,6 +111,30 @@ class CoreLogicTest {
         assertTrue(com.mangacopy.app.data.UpdateChecker.cmp("0.3.4.1", "0.3.4") > 0)  // 多一段視為更新
     }
 
+    // ---------- 連線來源候選順序（v0.3.10，用戶：「在中國用不到…把切換來源功能加上去解決」） ----------
+
+    @Test
+    fun `連線來源 candidatesFor - 所選組排前、全集無重複`() {
+        val cn = com.mangacopy.app.source.CopyMangaSource.candidatesFor("cn")
+        val ov = com.mangacopy.app.source.CopyMangaSource.candidatesFor("overseas")
+        val auto = com.mangacopy.app.source.CopyMangaSource.candidatesFor("auto")
+        val all = com.mangacopy.app.data.AppConfig.DOMAIN_CANDIDATES
+        // 所選組第一個域名一定排最前
+        assertEquals(com.mangacopy.app.data.AppConfig.DOMAINS_CN.first(), cn.first())
+        assertEquals(com.mangacopy.app.data.AppConfig.DOMAINS_OVERSEAS.first(), ov.first())
+        // auto／未知模式 ＝ 全集原序
+        assertEquals(all, auto)
+        assertEquals(all, com.mangacopy.app.source.CopyMangaSource.candidatesFor("whatever"))
+        // 任何模式都係全集、無重複（另一組一定保留做 fallback，唔會揀錯組用到死）
+        for (l in listOf(cn, ov, auto)) {
+            assertEquals(l.size, l.toSet().size)
+            assertTrue(all.containsAll(l))
+            assertEquals(all.toSet(), l.toSet())
+        }
+        // .io 已移除（2026-12-12 實測 NXDOMAIN）
+        assertTrue(all.none { it.contains(".io") })
+    }
+
     private fun escapeAttr(s: String) =
         s.replace("&", "&amp;").replace("\"", "&quot;")
 }
